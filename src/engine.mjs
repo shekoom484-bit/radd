@@ -165,10 +165,10 @@ function cueIdf(cases, intent, query) {
 }
 
 // Each problem gets its own content, retrieved with the clause that named it.
-function contentFor(intent, query, index, weights, state, cases) {
-  const sim = new Map(retrieve(query, index, weights, 64).map((r) => [r.case.id, r.score]));
+function contentFor(intent, query, index, weights, state, cases, R = { retrieve }) {
+  const sim = new Map(R.retrieve(query, index, weights, 64).map((r) => [r.case.id, r.score]));
   const expanded = query + " " + (CUES[intent] || []).slice(0, 14).join(" ");
-  const simExpanded = new Map(retrieve(expanded, index, weights, 64).map((r) => [r.case.id, r.score]));
+  const simExpanded = new Map(R.retrieve(expanded, index, weights, 64).map((r) => [r.case.id, r.score]));
   const ranked = cueIdf(cases, intent, query)
     .map((row) => ({
       case: row.case,
@@ -176,7 +176,7 @@ function contentFor(intent, query, index, weights, state, cases) {
     }))
     .sort((a, b) => b.score - a.score);
   const all = ranked.slice(0, 6);
-  const pool = all.length ? all : retrieve(query, index, weights, 6);
+  const pool = all.length ? all : R.retrieve(query, index, weights, 6);
   const acts = {};
   const action = choose("action", pool, state, false);
   if (action) acts.action = action;
@@ -205,7 +205,7 @@ function contentFor(intent, query, index, weights, state, cases) {
   return { intent, acts, retrieved: pool.map((r) => ({ id: r.case.id, score: Number(r.score.toFixed(3)), intent: r.case.intent })) };
 }
 
-export function detectProblems(message, index, weights) {
+export function detectProblems(message, index, weights, R = { retrieve }) {
   const normed = norm(message);
   const segments = String(message)
     .split(/\s*[،.!؟]\s*|\s+(?:وكمان|و كمان|وبعدين|كمان)\s+/)
@@ -224,11 +224,11 @@ export function detectProblems(message, index, weights) {
       const n = cues.filter((c) => norm(seg).includes(norm(c))).length;
       if (n > bestHit) { bestHit = n; bestSeg = seg; }
     }
-    const top = retrieve(bestSeg, index, weights, 40).filter((r) => r.case.intent === intent)[0];
+    const top = R.retrieve(bestSeg, index, weights, 40).filter((r) => r.case.intent === intent)[0];
     if (!top) continue;
     scored.push({ intent, score: top.score + 0.02 * hits.length, cues: hits, query: bestSeg });
   }
-  const full = retrieve(message, index, weights, 6);
+  const full = R.retrieve(message, index, weights, 6);
   if (!scored.length) {
     return { problems: [{ intent: full[0].case.intent, score: full[0].score, cues: [], query: message }], top: full };
   }
@@ -383,17 +383,19 @@ function fillSlots(text, signals, ops) {
   return kept.join(" ").replace(/\s+/g, " ").trim();
 }
 
-export function replyTo(message, history, cases, weights) {
-  const index = indexCases(cases, weights);
-  const signals = analyze(message);
-  const { problems, top } = detectProblems(message, index, weights);
+export function replyTo(message, history, cases, weights, opts = {}) {
+  const R = opts.retriever || { indexCases, retrieve };
+  const index = R.indexCases(cases, weights);
+  const working = opts.analysisText || message;   // a retriever may hand back a cleaned copy
+  const signals = analyze(working);
+  const { problems, top } = detectProblems(working, index, weights, R);
   const intent = problems[0].intent;
   const state = {
     ...dialogueState(history, signals, intent),
-    message,
+    message: working,
     problemIntents: problems.map((p) => p.intent)
   };
-  const contents = problems.map((p) => contentFor(p.intent, p.query, index, weights, state, cases));
+  const contents = problems.map((p) => contentFor(p.intent, p.query, index, weights, state, cases, R));
   const delivered = deliver(contents, state, signals);
   const text = fillSlots(delivered.text, signals, delivered.ops);
 

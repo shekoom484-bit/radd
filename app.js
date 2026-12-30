@@ -1,6 +1,7 @@
 // app.js — the page: one conversation, two engines, and the delivery trace.
 import { replyTo as v2 } from "./src/engine.mjs";
 import { replyTo as v1 } from "./src/engine-v1.mjs";
+import { replyTo as v3 } from "./src/engine-v3.mjs";
 import { PROFILE } from "./src/style.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -30,8 +31,15 @@ async function boot() {
     b.onclick = () => { $("msg").value = s; send(); };
     $("samples").appendChild(b);
   }
-  const h = decodeURIComponent(location.hash.replace(/^#q=/, ""));
-  if (location.hash.startsWith("#q=") && h) { $("msg").value = h; send(); }
+  const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+  const params = new URLSearchParams(hash);
+  const v = params.get("v");
+  if (v && ["1", "2", "3"].includes(v)) {
+    version = v;
+    for (const x of $("seg").querySelectorAll("button")) x.classList.toggle("on", x.dataset.v === v);
+  }
+  const q = params.get("q");
+  if (q) { $("msg").value = q; send(); }
 }
 
 function bubble(role, text, note) {
@@ -86,6 +94,20 @@ function send() {
   history.push({ role: "customer", text });
   bubble("customer", text);
 
+  if (version === "3") {
+    const out = v3(text, history, cases);
+    history.push({ role: "agent", text: out.reply, intent: out.intent });
+    bubble("agent", out.reply, `الإصدار ٣ • HDC • ${out.problems.map((p) => p.intent).join(" + ")}`);
+    renderState(out.state);
+    const ops = out.hdc.cleanups.length
+      ? out.hdc.cleanups.map((c) => `تنضيف HDC: «${c.from}» ← «${c.to}» (${c.score})`).concat(out.ops)
+      : out.ops;
+    renderOps(ops);
+    renderStyle(out.style);
+    renderRetrieved(out.retrieved);
+    return;
+  }
+
   if (version === "2") {
     const out = v2(text, history, cases, weights);
     history.push({ role: "agent", text: out.reply, intent: out.intent });
@@ -113,8 +135,9 @@ $("seg").onclick = (e) => {
   if (!b) return;
   version = b.dataset.v;
   for (const x of $("seg").querySelectorAll("button")) x.classList.toggle("on", x === b);
-  $("status").textContent = version === "2"
-    ? `الإصدار ٢ • بروفايل: ${PROFILE.name}`
+  $("status").textContent =
+    version === "2" ? `الإصدار ٢ • بروفايل: ${PROFILE.name} • أوزان متعلمة`
+    : version === "3" ? "الإصدار ٣ • HDC ٤٠٩٦ بُعد • صفر أوزان متعلمة"
     : "الإصدار ١ • بينسخ الرد المحفوظ";
 };
 
