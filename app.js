@@ -1,88 +1,121 @@
-// app.js — the page. Loads the frozen case memory + the frozen learned weights,
-// then calls the same engine the evaluation script uses.
-import { replyTo, indexCases } from "./src/engine.mjs";
+// app.js — the page: one conversation, two engines, and the delivery trace.
+import { replyTo as v2 } from "./src/engine.mjs";
+import { replyTo as v1 } from "./src/engine-v1.mjs";
+import { PROFILE } from "./src/style.mjs";
 
 const $ = (id) => document.getElementById(id);
-let cases = null;
-let weights = null;
-let index = null;
-let stats = null;
+let cases = null, weights = null, stats = null, version = "2";
+const history = [];
 
 const SAMPLES = [
-  "بقالي ٩ أيام مستني الطلب ومحدش بيرد، رقم الطلب 48213",
-  "المنتج وصل مكسور والكرتونة مضروبة، الطلب 55010",
-  "عايزة أرجّع الفستان، المقاس مش مظبوط، الطلب 20114",
-  "طلبت مقاس 42 وجالي 40، الطلب 76123",
-  "الطلب رقم 40021 لسه مفيش أي تحديث من أسبوع",
-  "الكرتونة وصلت مبلولة والمنتج جواها باظ، الطلب 93605"
+  "طلبي بقاله ٩ أيام ومفيش أي أخبار، رقم الطلب 48213",
+  "الطلب وصل متأخر وكمان الشاشة مكسورة، الطلب 31245",
+  "المنتج وصل مكسور ومقاسه غلط كمان، الطلب 70255",
+  "عايزة أرجّع الفستان عشان مش عاجبني، الطلب 20114",
+  "المنتج وصل مكسور والكرتونة مضروبة، الطلب 55010"
 ];
 
+const TONE = { calm: "هادي", angry: "زعلان", escalated: "بيكرر وزعلان أكتر", thanks: "شكر / بيقفل" };
+
 async function boot() {
-  $("status").textContent = "بتحميل الذاكرة...";
   const [c, w] = await Promise.all([
     fetch("./data/cases.json").then((r) => r.json()),
     fetch("./data/weights.json").then((r) => r.json())
   ]);
-  cases = c;
-  weights = w.weights;
-  stats = w;
-  index = indexCases(cases, weights);
-  $("status").textContent = `${cases.length} حالة محفوظة • ${w.dim} وزن متعلم مرة واحدة ومجمّد (اتحرك ${w.stats.features_moved_from_1} عن الوزن المتساوي)`;
-  const h = decodeURIComponent(location.hash.replace(/^#q=/, ""));
-  if (location.hash.startsWith("#q=") && h) { $("msg").value = h; run(); }
+  cases = c; weights = w.weights; stats = w;
+  $("status").textContent = `${cases.length} حالة محفوظة • ${w.dim} وزن متعلم مرة واحدة ومجمّد`;
   for (const s of SAMPLES) {
     const b = document.createElement("button");
-    b.textContent = s.length > 42 ? s.slice(0, 42) + "…" : s;
-    b.onclick = () => { $("msg").value = s; run(); };
+    b.textContent = s.length > 40 ? s.slice(0, 40) + "…" : s;
+    b.onclick = () => { $("msg").value = s; send(); };
     $("samples").appendChild(b);
+  }
+  const h = decodeURIComponent(location.hash.replace(/^#q=/, ""));
+  if (location.hash.startsWith("#q=") && h) { $("msg").value = h; send(); }
+}
+
+function bubble(role, text, note) {
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  const who = document.createElement("span");
+  who.className = "who";
+  who.textContent = note || (role === "customer" ? "العميل" : "النظام");
+  div.appendChild(who);
+  div.appendChild(document.createTextNode(text));
+  $("chat").appendChild(div);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+function renderState(st) {
+  if (!st) return;
+  $("state").innerHTML = `
+    <span>الدور</span><span>${st.turn}</span>
+    <span>حالة العميل</span><span>${TONE[st.tone] || st.tone}</span>
+    <span>وعود اتقالت قبل كده</span><span>${st.promised && st.promised.length ? st.promised.join("، ") : "مفيش"}</span>`;
+}
+
+function renderOps(ops) {
+  $("ops").innerHTML = ops && ops.length
+    ? ops.map((o) => `<li>${o}</li>`).join("")
+    : `<li class="muted">—</li>`;
+}
+
+function renderStyle(s) {
+  if (!s) { $("style").innerHTML = `<span>—</span><span>—</span>`; return; }
+  $("style").innerHTML = `
+    <span>عدد الجمل</span><span>${s.sentences}</span>
+    <span>عدد الكلمات</span><span>${s.words}</span>
+    <span>الاعتذار</span><span>${s.apology === "opening" ? "في أول الرد" : s.apology === "middle" ? "في النص" : "مفيش"}</span>
+    <span>عامية لكل ١٠٠ كلمة</span><span>${s.dialect_per_100w}</span>
+    <span>كلمات تحفّظ</span><span>${s.hedges}</span>
+    <span>وعود</span><span>${s.promises}</span>
+    <span>بيقفل بعرض</span><span>${s.closes_with_offer ? "أيوه" : "لأ"}</span>`;
+}
+
+function renderRetrieved(list) {
+  $("retrieved").innerHTML = list.map((r, i) => `
+    <li><strong>${i + 1}. ${r.id}</strong> <span class="score">${r.score}</span>
+      <div class="bar"><span style="width:${Math.max(3, Math.round(r.score * 100))}%"></span></div>
+      <span class="muted">${r.message || r.intent}</span></li>`).join("");
+}
+
+function send() {
+  const text = $("msg").value.trim();
+  if (!text) return;
+  $("msg").value = "";
+  history.push({ role: "customer", text });
+  bubble("customer", text);
+
+  if (version === "2") {
+    const out = v2(text, history, cases, weights);
+    history.push({ role: "agent", text: out.reply, intent: out.intent });
+    bubble("agent", out.reply, `الإصدار ٢ • ${out.problems.map((p) => p.intent).join(" + ")}`);
+    renderState(out.state);
+    renderOps(out.ops);
+    renderStyle(out.style);
+    renderRetrieved(out.retrieved);
+  } else {
+    const out = v1(text, cases, weights);
+    history.push({ role: "agent", text: out.reply, intent: out.intent });
+    bubble("agent", out.reply, `الإصدار ١ • نسخ الحالة ${out.frame}`);
+    renderState({ turn: history.filter((h) => h.role === "customer").length, tone: "—", promised: [] });
+    renderOps([`نسخ رد الحالة ${out.frame} كما هو مع تعبئة الفتحات`]);
+    renderStyle(null);
+    renderRetrieved(out.retrieved.slice(0, 5));
   }
 }
 
-const ACT_NAMES = {
-  ack: "اطمّن / اعتذار",
-  explain: "اشرح الحالة",
-  ask: "اطلب بيانات ناقصة",
-  action: "قدّم خطوة",
-  close: "اقفل / بديل"
+$("send").onclick = send;
+$("msg").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("reset").onclick = () => { history.length = 0; $("chat").innerHTML = ""; renderState(null); renderOps([]); renderStyle(null); renderRetrieved([]); };
+$("seg").onclick = (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b) return;
+  version = b.dataset.v;
+  for (const x of $("seg").querySelectorAll("button")) x.classList.toggle("on", x === b);
+  $("status").textContent = version === "2"
+    ? `الإصدار ٢ • بروفايل: ${PROFILE.name}`
+    : "الإصدار ١ • بينسخ الرد المحفوظ";
 };
-
-function run() {
-  const msg = $("msg").value.trim();
-  if (!msg) { $("status").textContent = "اكتب شكوى الأول"; return; }
-  const out = replyTo(msg, cases, weights);
-
-  $("out").classList.remove("hidden");
-  $("reply").textContent = out.reply;
-
-  const SLOT = { order: "رقم الطلب", days: "عدد الأيام", item: "المنتج" };
-  const filled = out.filled.map((f) => {
-    const [k, v] = f.split(":");
-    return `${SLOT[k] || k}: ${v}`;
-  });
-  $("meta").textContent = `الحالة الأساسية ${out.frame} • أقرب تشابه ${out.retrieved[0].score.toFixed(3)} • الفتحات المعبّاة: ${filled.length ? filled.join("، ") : "مفيش"}`;
-
-  $("acts").innerHTML = out.acts.map((a) => `<li>${ACT_NAMES[a] || a} <code>${a}</code></li>`).join("");
-  const s = out.signals;
-  $("signals").textContent = `رقم الطلب: ${s.order || "مش موجود"} • عدد الأيام: ${s.days || "-"} • المنتج: ${s.item || "-"} • زعلان: ${s.angry ? "أيوه" : "لأ"} • بيسأل ليه/امتى: ${s.asksWhy ? "أيوه" : "لأ"}`;
-
-  $("retrieved").innerHTML = out.retrieved.map((r, i) => {
-    const width = Math.max(2, Math.round(r.score * 100));
-    return `<li><span class="hit">${i + 1}. ${r.id}</span> <span class="score">${r.score.toFixed(3)}</span>
-      <div class="bar"><span style="width:${width}%"></span></div>
-      <span class="muted">${r.message}</span></li>`;
-  }).join("");
-
-  $("trace").textContent = JSON.stringify({
-    frame: out.frame,
-    plan: out.acts,
-    chunks: out.chosen,
-    filled: out.filled,
-    learned_weights: `${stats.dim} floats, frozen ${stats.learned.trained_at.slice(0, 10)}`
-  }, null, 2);
-}
-
-$("go").onclick = run;
-$("clear").onclick = () => { $("msg").value = ""; $("out").classList.add("hidden"); $("status").textContent = ""; };
-$("msg").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) run(); });
 
 boot();
