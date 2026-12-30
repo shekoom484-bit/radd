@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رد — ذاكرة حالات لردود خدمة العملاء</title>
+<style>
+  :root {
+    --ink: #17202a;
+    --muted: #5d6d7e;
+    --line: #dfe6ec;
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --accent: #0f6b5c;
+    --accent-soft: #e6f2ef;
+    --warn: #9c4221;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+    line-height: 1.7;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    padding: 22px 20px 18px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0 0 6px; }
+  header p { margin: 0; color: var(--muted); font-size: .95rem; }
+  main { max-width: 900px; margin: 0 auto; padding: 22px 20px 60px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  label { display: block; font-weight: 600; margin-bottom: 8px; font-size: .95rem; }
+  textarea {
+    width: 100%;
+    min-height: 96px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    resize: vertical;
+    background: #fcfdfe;
+  }
+  textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  button {
+    font: inherit;
+    padding: 10px 22px;
+    border-radius: 10px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button.ghost {
+    background: transparent;
+    color: var(--accent);
+    border-color: var(--line);
+    font-weight: 500;
+    padding: 8px 14px;
+    font-size: .9rem;
+  }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .chips button { font-size: .85rem; padding: 6px 12px; border-radius: 20px; background: #eef3f7; color: #2c3e50; border: 1px solid var(--line); font-weight: 500; }
+  .reply {
+    font-size: 1.12rem;
+    line-height: 2;
+    padding: 16px 18px;
+    background: var(--accent-soft);
+    border-radius: 12px;
+    border-right: 4px solid var(--accent);
+    white-space: pre-wrap;
+  }
+  .muted { color: var(--muted); font-size: .88rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  ul { margin: 0; padding-inline-start: 18px; }
+  li { margin-bottom: 8px; font-size: .92rem; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .82rem; background: #eef1f4; padding: 1px 5px; border-radius: 5px; direction: ltr; display: inline-block; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+  .acts li { background: #eef3f7; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; margin: 0; font-size: .85rem; }
+  .bar { height: 6px; background: #e6ebef; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar span { display: block; height: 100%; background: var(--accent); }
+  .score { font-variant-numeric: tabular-nums; font-size: .8rem; color: var(--muted); direction: ltr; }
+  .hit { font-weight: 600; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  pre { background: #0f1720; color: #d7e3ec; padding: 12px; border-radius: 10px; overflow: auto; font-size: .78rem; direction: ltr; text-align: left; }
+  .warn { color: var(--warn); }
+  footer { color: var(--muted); font-size: .85rem; text-align: center; padding: 0 20px 40px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>رد — ذاكرة حالات لردود خدمة العملاء</h1>
+    <p>اكتُب شكوى بالعامية المصرية، وشوف الرد اللي بيتكوّن من حالات محفوظة. مفيش توليد كلمة بكلمة، ومفيش أوزان بتتحدث وقت الرد.</p>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <label for="msg">شكوى العميل</label>
+    <textarea id="msg" placeholder="مثال: طلبي بقاله ٩ أيام ومفيش أي أخبار، رقم الطلب 48213"></textarea>
+    <div class="row">
+      <button id="go">هات الرد</button>
+      <button class="ghost" id="clear">مسح</button>
+      <span class="muted" id="status"></span>
+    </div>
+    <div class="chips" id="samples"></div>
+  </section>
+
+  <section class="card hidden" id="out">
+    <h2>الرد</h2>
+    <div class="reply" id="reply"></div>
+    <p class="muted" id="meta"></p>
+
+    <div class="grid" style="margin-top:18px">
+      <div>
+        <h2>الخطة</h2>
+        <ul class="acts" id="acts"></ul>
+        <p class="muted" id="signals"></p>
+      </div>
+      <div>
+        <h2>الحالات المسترجعة</h2>
+        <ul id="retrieved"></ul>
+      </div>
+    </div>
+
+    <details>
+      <summary>تفاصيل التنفيذ (الحالة الأساسية، القطع المستخدمة، الفتحات المعبّاة)</summary>
+      <pre id="trace"></pre>
+    </details>
+  </section>
+</main>
+
+<footer>
+  نموذج أولي لمعمارية قائمة على الحالات. البيانات مكتوبة يدويًا لأغراض العرض، ومش بيانات عملاء حقيقيين.
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

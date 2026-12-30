@@ -1,0 +1,27 @@
+[
+  { "id": "h01", "expect": "late_shipping", "kind": "clean", "message": "طلبي اتأخر ٤ ايام عن الميعاد، رقم الطلب 51230" },
+  { "id": "h02", "expect": "late_shipping", "kind": "clean", "message": "الاوردر رقم 40021 لسه مفيش اي تحديث من اسبوع" },
+  { "id": "h03", "expect": "late_shipping", "kind": "clean_no_order", "message": "بقالي ١٥ يوم مستني الشحنة ومحدش بيرد عليا" },
+  { "id": "h04", "expect": "late_shipping", "kind": "clean", "message": "امتى هيوصل طلبي؟ رقم 73312" },
+  { "id": "h05", "expect": "return_request", "kind": "clean", "message": "عايزة ارجع الفستان عشان مش عاجبني، الطلب 20114" },
+  { "id": "h06", "expect": "return_request", "kind": "clean", "message": "ازاي ارجع المنتج؟ الكرتون لسه مقفول، الطلب 35567" },
+  { "id": "h07", "expect": "return_request", "kind": "clean", "message": "رجعت الطلب من اسبوع والفلوس مجتش، الطلب 61902" },
+  { "id": "h08", "expect": "damaged_item", "kind": "clean", "message": "السماعة وصلت مكسورة من النص، الطلب 88741" },
+  { "id": "h09", "expect": "damaged_item", "kind": "clean", "message": "الكرتونة وصلت مضروبة والجهاز جواه متضرر، الطلب 12398" },
+  { "id": "h10", "expect": "damaged_item", "kind": "clean", "message": "وصلني الطبق مكسور ومحتاج بديل بسرعة، الطلب 55010" },
+  { "id": "h11", "expect": "wrong_item", "kind": "clean", "message": "طلبت مقاس 42 وجالي 40، الطلب 76123" },
+  { "id": "h12", "expect": "wrong_item", "kind": "clean", "message": "وصلني منتج مختلف عن اللي طلبته، الطلب 60871" },
+  { "id": "h13", "expect": "wrong_item", "kind": "clean", "message": "طلبت تيشيرت اسود وجالي ابيض، الطلب 47772" },
+
+  { "id": "h14", "expect": null, "kind": "arabizi", "message": "el order bta3y mta2kher 3an el maw3ed, order 48213" },
+  { "id": "h15", "expect": null, "kind": "mixed_intent", "message": "الطلب وصل متأخر وكمان الشاشة مكسورة، الطلب 31245" },
+  { "id": "h16", "expect": null, "kind": "out_of_domain", "message": "فيه كوبون خصم للطلب الجاي؟" },
+  { "id": "h17", "expect": null, "kind": "out_of_domain", "message": "عايز اغير العنوان بعد ما الشحنة اتبعتت" },
+  { "id": "h18", "expect": null, "kind": "money_question", "message": "لو رجعت المنتج هستلم كام؟ اشتريته بـ ٤٥٠ جنيه" },
+  { "id": "h19", "expect": null, "kind": "very_angry", "message": "انتوا نصبين، حرام عليكم، الفلوس راحت والطلب مجاش، 99912" },
+  { "id": "h20", "expect": null, "kind": "typos", "message": "المنتج الى وصلنى مكسرررر ومش عارف اعمل ايه خالص" },
+  { "id": "h21", "expect": null, "kind": "ambiguous", "message": "؟؟" },
+  { "id": "h22", "expect": null, "kind": "two_orders", "message": "عندي طلبين 11111 و 22222 وعايز ارجع واحد منهم" },
+  { "id": "h23", "expect": null, "kind": "english", "message": "I need a refund for my order, it arrived broken" },
+  { "id": "h24", "expect": null, "kind": "long_rambling", "message": "السلام عليكم انا مش عارف ابدأ منين بصراحة، طلبت حاجة من عندكم من حوالي اسبوعين، والمنتج اللي وصل مش زي اللي في الصور، ولما كلمت حد قالي ابعت صورة ومفيش رد، وأنا بصراحة زهقت" }
+]
