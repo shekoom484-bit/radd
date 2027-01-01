@@ -1,3 +1,5 @@
+[![CI](https://github.com/shekoom484-bit/radd/actions/workflows/ci.yml/badge.svg)](https://github.com/shekoom484-bit/radd/actions/workflows/ci.yml)
+
 # رد — ذاكرة حالات، وأسلوب خاص
 
 نموذج شغّال لمعمارية قائمة على الحالات، على تلات مراحل:

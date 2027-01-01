@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Every script parses
+        run: |
+          node --check app.js
+          for file in src/*.mjs scripts/*.mjs; do node --check "$file"; done
+      - name: Every relative import resolves
+        run: node scripts/check-imports.mjs app.js src/engine.mjs src/engine-v1.mjs src/engine-v3.mjs
+      - name: The page and its data are present
+        run: |
+          test -s index.html
+          test -s data/cases.json
+          test -s data/weights.json
